@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SEPARATE. — Screen Print Color Separation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #15130f;
+  --bg-grid: #1b1812;
+  --panel: #211d16;
+  --panel-2: #29241a;
+  --line: #3c3527;
+  --ink: #f2ede1;
+  --muted: #9c9284;
+  --accent: #e0542a;
+  --accent-ink: #15130f;
+  --ok: #6fae5c;
+  --radius: 3px;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(242,237,225,0.05) 1px, transparent 0);
+  background-size: 22px 22px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.reg-mark { display: inline-block; font-size: 1.1em; color: var(--accent); }
+.reg-mark--spin { animation: spin 1.6s linear infinite; font-size: 1.6rem; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.topbar {
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.wordmark {
+  font-weight: 700; font-size: 1.35rem; letter-spacing: 0.02em;
+  display: flex; align-items: center; gap: 8px;
+}
+.tagline { color: var(--muted); font-size: 0.85rem; flex: 1; }
+
+.history-controls { display: flex; gap: 6px; }
+.icon-btn--labeled {
+  width: auto; padding: 6px 10px; font-family: var(--font-mono); font-size: 0.72rem;
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.icon-btn--labeled:hover:not(:disabled) { border-color: var(--accent); }
+
+.banner { padding: 10px 24px; font-size: 0.85rem; font-family: var(--font-mono); }
+.banner--error { background: #3a1c16; color: #ffb199; border-bottom: 1px solid #5c2a20; }
+
+.dropzone {
+  margin: 40px auto; max-width: 640px; width: calc(100% - 48px);
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 64px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dropzone:hover { border-color: var(--accent); background: rgba(224,84,42,0.04); }
+.dropzone__mark { font-size: 2.4rem; color: var(--accent); margin-bottom: 12px; }
+.dropzone__title { font-size: 1.1rem; font-weight: 600; }
+.dropzone__sub { color: var(--muted); font-size: 0.85rem; margin-top: 8px; font-family: var(--font-mono); }
+
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  gap: 1px;
+  background: var(--line);
+}
+@media (max-width: 980px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+.rail { background: var(--bg); padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+.rail--left { border-right: 1px solid var(--line); }
+.rail--right { border-left: 1px solid var(--line); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.panel--flush { padding: 0; overflow: hidden; }
+.panel--dirty { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(224,84,42,0.25); }
+.dirty-note { color: var(--accent); margin-top: 8px; }
+.panel h3 {
+  margin: 0 0 12px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em;
+  color: var(--muted); font-family: var(--font-mono); font-weight: 600;
+}
+.panel--flush h3 { padding: 14px 14px 10px; margin: 0; border-bottom: 1px solid var(--line); }
+
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field span { color: var(--muted); display: flex; justify-content: space-between; }
+.field span b { color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
+.field--inline { flex-direction: row; align-items: center; gap: 8px; }
+.field--inline span { color: var(--ink); }
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.field-pair .field { margin-bottom: 0; }
+
+input[type=range] {
+  -webkit-appearance: none; width: 100%; height: 3px; background: var(--line); border-radius: 2px; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--accent); cursor: pointer; border: 2px solid var(--bg);
+}
+input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+select, .text-input {
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem; width: 100%;
+}
+
+.segmented { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+.segmented button {
+  flex: 1; background: transparent; border: none; color: var(--muted); padding: 8px 6px;
+  font-family: var(--font-mono); font-size: 0.72rem; cursor: pointer; border-right: 1px solid var(--line);
+}
+.segmented button:last-child { border-right: none; }
+.segmented button.active { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+.swatch-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.swatch, .swatch-input, .swatch--custom {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line);
+  cursor: pointer; padding: 0; appearance: none;
+}
+.swatch--active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,84,42,0.35); }
+.swatch-input { width: 26px; height: 26px; border-radius: 4px; background: none; }
+.muted { color: var(--muted); }
+.small { font-size: 0.74rem; }
+.mono { font-family: var(--font-mono); }
+
+.offset-row { display: flex; align-items: center; gap: 8px; }
+.offset-row input[type=range] { flex: 1; }
+.offset-number {
+  width: 52px; background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 4px 5px; font-family: var(--font-mono); font-size: 0.72rem; text-align: center;
+}
+
+.btn {
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500;
+  padding: 9px 14px; border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--panel-2); color: var(--ink); cursor: pointer; letter-spacing: 0.01em;
+}
+.btn--small { padding: 6px 10px; font-size: 0.72rem; }
+.btn:hover { border-color: var(--accent); }
+.btn--full { width: 100%; }
+.btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn--primary:hover { filter: brightness(1.08); }
+.btn--ghost { background: transparent; }
+
+.stage { display: flex; flex-direction: column; background: var(--bg); }
+.stage__toolbar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.stage__canvas-wrap {
+  flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background-image: linear-gradient(45deg, #201c15 25%, transparent 25%), linear-gradient(-45deg, #201c15 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #201c15 75%), linear-gradient(-45deg, transparent 75%, #201c15 75%);
+  background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+.stage__canvas { max-width: 100%; max-height: 62vh; box-shadow: 0 12px 40px rgba(0,0,0,0.5); border-radius: 2px; }
+
+.filmstrip { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); overflow-x: auto; }
+.film-thumb {
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+  padding: 6px 10px; border-radius: 20px; font-family: var(--font-mono); font-size: 0.72rem; cursor: pointer;
+}
+.film-thumb--active { border-color: var(--accent); color: var(--ink); }
+.film-thumb__dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); }
+
+.layer-list { max-height: 46vh; overflow-y: auto; }
+.layer-row { border-bottom: 1px solid var(--line); }
+.layer-row--off { opacity: 0.45; }
+.layer-row__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+.layer-name {
+  flex: 1; background: none; border: none; color: var(--ink); font-family: var(--font-display);
+  font-size: 0.85rem; font-weight: 600; padding: 2px 0; min-width: 0;
+}
+.layer-row__mini-actions { display: flex; gap: 2px; }
+.icon-btn {
+  background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.85rem;
+  width: 22px; height: 22px; border-radius: 3px;
+}
+.icon-btn:hover:not(:disabled) { color: var(--accent); }
+.icon-btn:disabled { opacity: 0.25; cursor: default; }
+.layer-row__body { padding: 4px 12px 14px; background: rgba(0,0,0,0.15); }
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(21,19,15,0.86);
+  display: flex; align-items: center; justify-content: center; z-index: 50;
+}
+.overlay__card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reg-mark--spin { animation: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin></script>
+
+<script>
+// ==== ENGINE: color separation, halftone rendering, upscaling ====
+// All functions operate on ImageData / typed arrays at full source resolution.
+// No canvas is ever downscaled before export — quality is preserved end to end.
+
+function clamp01(v){ return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+// Standard RGB -> CMYK. Returns Float32Arrays (length = w*h) for c,m,y,k, each 0..1.
+function rgbToCmyk(imageData){
+  const { data, width, height } = imageData;
+  const n = width * height;
+  const c = new Float32Array(n), m = new Float32Array(n), y = new Float32Array(n), k = new Float32Array(n);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = data[p] / 255, g = data[p+1] / 255, b = data[p+2] / 255;
+    const kk = 1 - Math.max(r, g, b);
+    k[i] = kk;
+    if (kk >= 0.999999) { c[i] = 0; m[i] = 0; y[i] = 0; }
+    else {
+      c[i] = clamp01((1 - r - kk) / (1 - kk));
+      m[i] = clamp01((1 - g - kk) / (1 - kk));
+      y[i] = clamp01((1 - b - kk) / (1 - kk));
+    }
+  }
+  return { c, m, y, k, width, height };
+}
+
+// White underbase density: more white where the image is bright / low-ink,
+// scaled by a user "strength" control (0..1.5 typical).
+function computeWhiteUnderbase(k, strength){
+  const n = k.length;
+  const w = new Float32Array(n);
+  for (let i = 0; i < n; i++) w[i] = clamp01((1 - k[i]) * strength);
+  return w;
+}
+
+// ---- Simple k-means for automatic spot-color separation ----
+function kmeansSpotColors(imageData, kClusters, iterations){
+  const { data, width, height } = imageData;
+  const total = width * height;
+  const sampleStep = Math.max(1, Math.floor(Math.sqrt(total / 8000))); // ~8000 samples max
+  const samples = [];
+  for (let y = 0; y < height; y += sampleStep) {
+    for (let x = 0; x < width; x += sampleStep) {
+      const p = (y * width + x) * 4;
+      samples.push([data[p], data[p+1], data[p+2]]);
+    }
+  }
+  // seed centroids spread across the sample set (deterministic, evenly spaced by index after a light sort)
+  const centroids = [];
+  const seedPool = samples.slice();
+  for (let i = 0; i < kClusters; i++) {
+    const idx = Math.floor((i / kClusters) * seedPool.length);
+    centroids.push(seedPool[idx].slice());
+  }
+  for (let iter = 0; iter < iterations; iter++) {
+    const sums = Array.from({ length: kClusters }, () => [0, 0, 0, 0]);
+    for (const s of samples) {
+      let best = 0, bestDist = Infinity;
+      for (let c = 0; c < kClusters; c++) {
+        const dr = s[0]-centroids[c][0], dg = s[1]-centroids[c][1], db = s[2]-centroids[c][2];
+        const d = dr*dr + dg*dg + db*db;
+        if (d < bestDist) { bestDist = d; best = c; }
+      }
+      sums[best][0] += s[0]; sums[best][1] += s[1]; sums[best][2] += s[2]; sums[best][3] += 1;
+    }
+    for (let c = 0; c < kClusters; c++) {
+      if (sums[c][3] > 0) {
+        centroids[c] = [sums[c][0]/sums[c][3], sums[c][1]/sums[c][3], sums[c][2]/sums[c][3]];
+      }
+    }
+  }
+  return centroids.map(c => c.map(v => Math.round(v)));
+}
+
+// Soft membership weights (one Float32Array per cluster, length w*h) using a softmax
+// over negative distance so edges blend smoothly instead of banding.
+function assignSpotMembership(imageData, centroids, temperature){
+  const { data, width, height } = imageData;
+  const n = width * height;
+  const k = centroids.length;
+  const layers = Array.from({ length: k }, () => new Float32Array(n));
+  const dist = new Float32Array(k);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = data[p], g = data[p+1], b = data[p+2];
+    let maxNeg = -Infinity;
+    for (let c = 0; c < k; c++) {
+      const dr = r - centroids[c][0], dg = g - centroids[c][1], db = b - centroids[c][2];
+      const d = Math.sqrt(dr*dr + dg*dg + db*db);
+      dist[c] = -d / temperature;
+      if (dist[c] > maxNeg) maxNeg = dist[c];
+    }
+    let sum = 0;
+    for (let c = 0; c < k; c++) { dist[c] = Math.exp(dist[c] - maxNeg); sum += dist[c]; }
+    for (let c = 0; c < k; c++) layers[c][i] = sum > 0 ? dist[c] / sum : 0;
+  }
+  return layers;
+}
+
+// ---- Render a density map (0..1 per pixel) as a colorized transparent-PNG canvas ----
+// Continuous mode: alpha follows density smoothly (full tonal quality, no stylization loss).
+// Halftone mode: classic rotated-dot screen, alpha per dot is binary (authentic separation look).
+function renderContinuousLayer(density, width, height, hexColor, opacityPct){
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(width, height);
+  const [r, g, b] = hexToRgb(hexColor);
+  const strength = opacityPct / 100;
+  for (let i = 0, p = 0; i < density.length; i++, p += 4) {
+    img.data[p] = r; img.data[p+1] = g; img.data[p+2] = b;
+    img.data[p+3] = Math.round(clamp01(density[i] * strength) * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
+function renderHalftoneLayer(density, width, height, hexColor, opacityPct, cellSize, angleDeg){
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  const [r, g, b] = hexToRgb(hexColor);
+  const strength = opacityPct / 100;
+  const rad = angleDeg * Math.PI / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const diag = Math.sqrt(width*width + height*height);
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  const cx = width / 2, cy = height / 2;
+  const half = Math.ceil(diag / 2 / cellSize) + 1;
+  for (let gv = -half; gv <= half; gv++) {
+    for (let gu = -half; gu <= half; gu++) {
+      const u = gu * cellSize, v = gv * cellSize;
+      // rotate grid coord into image space to sample density there
+      const ix = Math.round(cx + (u * cos - v * sin));
+      const iy = Math.round(cy + (u * sin + v * cos));
+      if (ix < 0 || iy < 0 || ix >= width || iy >= height) continue;
+      // small-box average around the sample point for a steadier tone read
+      let sum = 0, count = 0;
+      const box = Math.max(1, Math.floor(cellSize / 2));
+      for (let by = -box; by <= box; by += box) {
+        for (let bx = -box; bx <= box; bx += box) {
+          const sx = ix + bx, sy = iy + by;
+          if (sx >= 0 && sy >= 0 && sx < width && sy < height) {
+            sum += density[sy * width + sx]; count++;
+          }
+        }
+      }
+      const d = clamp01((count ? sum / count : 0) * strength);
+      if (d <= 0.003) continue;
+      const radius = Math.sqrt(d) * (cellSize / 2) * 0.98;
+      if (radius < 0.35) continue;
+      // draw in rotated-grid space by rotating the context, so the dot lattice comes out on-angle
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rad);
+      ctx.beginPath();
+      ctx.arc(u, v, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  return canvas;
+}
+
+function hexToRgb(hex){
+  const h = hex.replace('#', '');
+  const v = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const num = parseInt(v, 16);
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+// ---- High-quality stepwise upscaling (canvas resample, not generative) + optional unsharp pass ----
+function upscaleCanvas(sourceCanvas, factor){
+  let cur = sourceCanvas;
+  let remaining = factor;
+  // step in x2 hops for better interpolation quality, finish with the leftover fraction
+  while (remaining > 2) {
+    cur = scaleCanvasOnce(cur, 2);
+    remaining = remaining / 2;
+  }
+  if (Math.abs(remaining - 1) > 0.001) {
+    cur = scaleCanvasOnce(cur, remaining);
+  }
+  return cur;
+}
+
+function scaleCanvasOnce(sourceCanvas, factor){
+  const w = Math.max(1, Math.round(sourceCanvas.width * factor));
+  const h = Math.max(1, Math.round(sourceCanvas.height * factor));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(sourceCanvas, 0, 0, w, h);
+  return canvas;
+}
+
+function unsharpMask(canvas, amount){
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const src = ctx.getImageData(0, 0, w, h);
+  const out = ctx.createImageData(w, h);
+  const d = src.data, o = out.data;
+  const kernel = [0,-1,0,-1,5,-1,0,-1,0]; // simple sharpen kernel
+  const amt = amount; // 0..1 blend toward sharpened result
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y*w+x)*4;
+      for (let c = 0; c < 3; c++) {
+        let acc = 0, ki = 0;
+        for (let ky = -1; ky <= 1; ky++) {
+          for (let kx = -1; kx <= 1; kx++) {
+            const sx = Math.min(w-1, Math.max(0, x+kx));
+            const sy = Math.min(h-1, Math.max(0, y+ky));
+            acc += d[(sy*w+sx)*4+c] * kernel[ki++];
+          }
+        }
+        const sharpened = Math.min(255, Math.max(0, acc));
+        o[idx+c] = Math.round(d[idx+c] * (1-amt) + sharpened * amt);
+      }
+      o[idx+3] = d[idx+3];
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  return canvas;
+}
+
+function sanitizeFilename(name){
+  return name.replace(/[^a-z0-9\-_. ]/gi, '').trim().replace(/\s+/g, '-') || 'layer';
+}
+
+</script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useRef, useEffect, useCallback, useMemo } = React;
+
+const GARMENT_PRESETS = [
+  { name: 'White', hex: '#f7f5f0' },
+  { name: 'Black', hex: '#121212' },
+  { name: 'Navy', hex: '#1c2740' },
+  { name: 'Heather Grey', hex: '#9a988f' },
+  { name: 'Red', hex: '#8f1f26' },
+  { name: 'Natural', hex: '#e4dcc8' },
+];
+
+const PROCESS_DEFAULTS = [
+  { key: 'W', label: 'White Underbase', color: '#ffffff', blend: 'normal', angle: 90 },
+  { key: 'Y', label: 'Yellow', color: '#fff200', blend: 'multiply', angle: 0 },
+  { key: 'M', label: 'Magenta', color: '#ec008c', blend: 'multiply', angle: 75 },
+  { key: 'C', label: 'Cyan', color: '#00aeef', blend: 'multiply', angle: 15 },
+  { key: 'K', label: 'Black', color: '#0a0a0a', blend: 'normal', angle: 45 },
+];
+
+const SPOT_ANGLES = [0, 15, 45, 75, 30, 60, 90, 22];
+
+function makeLayer(overrides) {
+  return Object.assign({
+    id: overrides.key + '-' + Math.random().toString(36).slice(2, 8),
+    enabled: true,
+    opacity: 100,
+    offsetX: 0,
+    offsetY: 0,
+    halftone: false,
+    cellSize: 8,
+    blend: 'normal',
+    angle: 45,
+  }, overrides);
+}
+
+function initialSettings() {
+  return {
+    mode: 'process',
+    spotCount: 5,
+    whiteStrength: 100,
+    upscaleFactor: 1,
+    sharpen: true,
+    garment: GARMENT_PRESETS[1],
+    layers: [],
+    layerOrder: [],
+    packName: 'separations',
+  };
+}
+
+// the subset of settings that actually changes the underlying pixel separation \u2014
+// editing these requires an explicit "Mix layers" action rather than updating live
+function pipelineKey(s) {
+  return [s.mode, s.spotCount, s.whiteStrength, s.upscaleFactor, s.sharpen].join('|');
+}
+
+function useProcessing() {
+  const [state, setState] = useState({ active: false, message: '', pct: 0 });
+  const run = useCallback(async (steps) => {
+    setState({ active: true, message: steps[0] ? steps[0].label : '', pct: 0 });
+    const results = {};
+    for (let i = 0; i < steps.length; i++) {
+      setState({ active: true, message: steps[i].label, pct: Math.round((i / steps.length) * 100) });
+      await new Promise((r) => setTimeout(r, 0));
+      results[steps[i].key] = await steps[i].fn(results);
+    }
+    setState({ active: false, message: '', pct: 100 });
+    return results;
+  }, []);
+  return [state, run];
+}
+
+function OffsetControl({ label, value, max, onChange }) {
+  return (
+    <label className="field">
+      <span>{label} <b>{value}px</b></span>
+      <div className="offset-row">
+        <input type="range" min={-max} max={max} value={value}
+          onChange={(e) => onChange(Number(e.target.value))} />
+        <input data-testid="offset-number" type="number" className="offset-number" value={value}
+          onChange={(e) => onChange(Number(e.target.value) || 0)} />
+      </div>
+    </label>
+  );
+}
+
+function LayerRow({ layer, onChange, onMove, onDownload, isFirst, isLast, isActive, onSelect, maxOffset }) {
+  const set = (patch) => onChange(layer.id, patch);
+  return (
+    <div className={'layer-row' + (isActive ? ' layer-row--active' : '') + (!layer.enabled ? ' layer-row--off' : '')}>
+      <div className="layer-row__head" onClick={() => onSelect(layer.id)}>
+        <input
+          type="color"
+          value={layer.color}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => set({ color: e.target.value })}
+          className="swatch-input"
+          title="Ink color"
+        />
+        <input
+          className="layer-name"
+          value={layer.label}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => set({ label: e.target.value })}
+        />
+        <div className="layer-row__mini-actions">
+          <button className="icon-btn" title={layer.enabled ? 'Hide layer' : 'Show layer'}
+            onClick={(e) => { e.stopPropagation(); set({ enabled: !layer.enabled }); }}>
+            {layer.enabled ? '\u25C9' : '\u25CB'}
+          </button>
+          <button className="icon-btn" disabled={isFirst} title="Move down in stack"
+            onClick={(e) => { e.stopPropagation(); onMove(layer.id, -1); }}>\u2193</button>
+          <button className="icon-btn" disabled={isLast} title="Move up in stack"
+            onClick={(e) => { e.stopPropagation(); onMove(layer.id, 1); }}>\u2191</button>
+        </div>
+      </div>
+      {isActive && (
+        <div className="layer-row__body">
+          <label className="field">
+            <span>Ink strength <b>{layer.opacity}%</b></span>
+            <input type="range" min="0" max="100" value={layer.opacity}
+              onChange={(e) => set({ opacity: Number(e.target.value) })} />
+          </label>
+          <div className="field-pair">
+            <OffsetControl label="Offset X" value={layer.offsetX} max={maxOffset} onChange={(v) => set({ offsetX: v })} />
+            <OffsetControl label="Offset Y" value={layer.offsetY} max={maxOffset} onChange={(v) => set({ offsetY: v })} />
+          </div>
+          {(layer.offsetX !== 0 || layer.offsetY !== 0) && (
+            <button className="btn btn--ghost btn--full btn--small" onClick={() => set({ offsetX: 0, offsetY: 0 })}>
+              Reset position (registered)
+            </button>
+          )}
+          <div className="field-pair">
+            <label className="field field--inline">
+              <input type="checkbox" checked={layer.halftone}
+                onChange={(e) => set({ halftone: e.target.checked })} />
+              <span>Halftone dots</span>
+            </label>
+            <label className="field field--inline">
+              <span>Blend</span>
+              <select value={layer.blend} onChange={(e) => set({ blend: e.target.value })}>
+                <option value="normal">Opaque</option>
+                <option value="multiply">Multiply (transparent ink)</option>
+              </select>
+            </label>
+          </div>
+          {layer.halftone && (
+            <div className="field-pair">
+              <label className="field">
+                <span>Dot cell size <b>{layer.cellSize}px</b></span>
+                <input type="range" min="3" max="24" value={layer.cellSize}
+                  onChange={(e) => set({ cellSize: Number(e.target.value) })} />
+              </label>
+              <label className="field">
+                <span>Screen angle <b>{layer.angle}\u00B0</b></span>
+                <input type="range" min="0" max="90" value={layer.angle}
+                  onChange={(e) => set({ angle: Number(e.target.value) })} />
+              </label>
+            </div>
+          )}
+          <button className="btn btn--ghost btn--full" onClick={() => onDownload(layer.id)}>
+            Download this layer (PNG)
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [fileName, setFileName] = useState('');
+  const [hasImage, setHasImage] = useState(false);
+  const [imgDims, setImgDims] = useState(null);
+  const [settings, setSettings] = useState(initialSettings);
+  const [activeLayerId, setActiveLayerId] = useState(null);
+  const [viewMode, setViewMode] = useState('composite');
+  const [procState, runProcess] = useProcessing();
+  const [errorMsg, setErrorMsg] = useState('');
+  const [, setHistoryTick] = useState(0); // forces re-render so undo/redo button enabled-state reflects the refs below
+
+  const rawSourceCanvasRef = useRef(null); // native (un-upscaled) full-res source
+  const sourceCanvasRef = useRef(null); // working canvas actually separated (possibly upscaled)
+  const densityRef = useRef({}); // layerId -> Float32Array
+  const layerCanvasCacheRef = useRef({}); // layerId -> {canvas, sig}
+  const previewCanvasRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  const settingsRef = useRef(settings);
+  useEffect(() => { settingsRef.current = settings; }, [settings]);
+
+  const lastAppliedPipelineKeyRef = useRef(null);
+  const pastRef = useRef([]);
+  const futureRef = useRef([]);
+  const burstBaselineRef = useRef(null);
+  const debounceTimerRef = useRef(null);
+
+  const { mode, spotCount, whiteStrength, upscaleFactor, sharpen, garment, layers, layerOrder, packName } = settings;
+
+  const layersById = useMemo(() => {
+    const map = {};
+    layers.forEach((l) => { map[l.id] = l; });
+    return map;
+  }, [layers]);
+
+  const isDirty = hasImage && lastAppliedPipelineKeyRef.current !== null && lastAppliedPipelineKeyRef.current !== pipelineKey(settings);
+
+  // ---- settings mutation + undo/redo history ----
+  // Grouped by a short idle debounce, so dragging a slider is one undo step, not one per pixel.
+  const patchSettings = useCallback((patch) => {
+    // capture the pre-change baseline synchronously, BEFORE calling setSettings \u2014
+    // React defers the setSettings updater itself, so checking the timer flag inside
+    // it would see state set by the code below rather than the state at call time.
+    const isNewBurst = !debounceTimerRef.current;
+    if (isNewBurst) burstBaselineRef.current = settingsRef.current;
+    setSettings((prev) => (typeof patch === 'function' ? patch(prev) : Object.assign({}, prev, patch)));
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      if (burstBaselineRef.current) {
+        pastRef.current = [...pastRef.current.slice(-49), burstBaselineRef.current];
+        futureRef.current = [];
+      }
+      burstBaselineRef.current = null;
+      debounceTimerRef.current = null;
+      setHistoryTick((t) => t + 1);
+    }, 450);
+  }, []);
+
+  const runPipelineWith = useCallback(async (targetSettings) => {
+    if (!rawSourceCanvasRef.current) return;
+    const s = targetSettings;
+    await runProcess([
+      {
+        key: 'upscaled', label: s.upscaleFactor > 1 ? 'Upscaling\u2026' : 'Preparing image\u2026', fn: async () => {
+          if (s.upscaleFactor > 1) {
+            let c = upscaleCanvas(rawSourceCanvasRef.current, s.upscaleFactor);
+            if (s.sharpen) c = unsharpMask(c, 0.35);
+            return c;
+          }
+          return rawSourceCanvasRef.current;
+        },
+      },
+      {
+        key: 'built', label: 'Mixing layers\u2026', fn: async (r) => {
+          sourceCanvasRef.current = r.upscaled;
+          setImgDims({ w: r.upscaled.width, h: r.upscaled.height });
+          const ctx = r.upscaled.getContext('2d');
+          const imageData = ctx.getImageData(0, 0, r.upscaled.width, r.upscaled.height);
+          const newLayers = buildLayersFromImage(imageData, s, settingsRef.current.layers);
+          layerCanvasCacheRef.current = {};
+          setSettings((prev) => Object.assign({}, prev, s, { layers: newLayers, layerOrder: newLayers.map((l) => l.id) }));
+          setActiveLayerId((prevId) => newLayers.some((l) => l.id === prevId) ? prevId : (newLayers[0] ? newLayers[0].id : null));
+          lastAppliedPipelineKeyRef.current = pipelineKey(s);
+          return true;
+        },
+      },
+    ]);
+  }, [runProcess]);
+
+  const applySnapshot = useCallback(async (snapshot) => {
+    setSettings(snapshot);
+    setHistoryTick((t) => t + 1);
+    // if the restored settings changed anything the separation itself depends on,
+    // and we've already applied at least once, re-run so pixels match the restored settings
+    if (lastAppliedPipelineKeyRef.current !== null && pipelineKey(snapshot) !== lastAppliedPipelineKeyRef.current) {
+      await runPipelineWith(snapshot);
+    }
+  }, [runPipelineWith]);
+
+  const undo = useCallback(() => {
+    if (debounceTimerRef.current) { clearTimeout(debounceTimerRef.current); debounceTimerRef.current = null; burstBaselineRef.current = null; }
+    if (!pastRef.current.length) return;
+    const snapshot = pastRef.current[pastRef.current.length - 1];
+    pastRef.current = pastRef.current.slice(0, -1);
+    futureRef.current = [settingsRef.current, ...futureRef.current];
+    applySnapshot(snapshot);
+  }, [applySnapshot]);
+
+  const redo = useCallback(() => {
+    if (!futureRef.current.length) return;
+    const snapshot = futureRef.current[0];
+    futureRef.current = futureRef.current.slice(1);
+    pastRef.current = [...pastRef.current, settingsRef.current];
+    applySnapshot(snapshot);
+  }, [applySnapshot]);
+
+  useEffect(() => {
+    function onKey(e) {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if (e.key.toLowerCase() === 'z' && e.shiftKey) { e.preventDefault(); redo(); }
+      else if (e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo]);
+
+  // ---- file upload ----
+  const handleFile = useCallback((file) => {
+    if (!file) return;
+    setErrorMsg('');
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      URL.revokeObjectURL(url);
+      const baseName = file.name.replace(/\.[a-z0-9]+$/i, '') || 'photo';
+      setFileName(baseName);
+      pastRef.current = [];
+      futureRef.current = [];
+      lastAppliedPipelineKeyRef.current = null;
+      const seeded = Object.assign({}, initialSettings(), { packName: sanitizeFilename(baseName) + '-separations' });
+      setSettings(seeded);
+      settingsRef.current = seeded;
+
+      await runProcess([
+        {
+          key: 'source', label: 'Reading image at full resolution\u2026', fn: async () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+            rawSourceCanvasRef.current = canvas;
+            return canvas;
+          },
+        },
+      ]);
+      setHasImage(true);
+      await runPipelineWith(seeded);
+    };
+    img.onerror = () => setErrorMsg('Could not read that image file. Try a JPG, PNG, or WebP.');
+    img.src = url;
+  }, [runProcess, runPipelineWith]);
+
+  const runPipeline = useCallback(() => runPipelineWith(settingsRef.current), [runPipelineWith]);
+
+  // Preserves any custom label/color/opacity/offset/halftone the user has set on matching layers
+  // (by structural key) instead of resetting everything back to defaults on every re-separation.
+  function buildLayersFromImage(imageData, s, prevLayers) {
+    densityRef.current = {};
+    const prevByKey = {};
+    (prevLayers || []).forEach((l) => { prevByKey[l.key] = l; });
+    const reuse = (def) => {
+      const existing = prevByKey[def.key];
+      return existing ? Object.assign({}, existing, { key: def.key, color: existing.color, label: existing.label }) : makeLayer(def);
+    };
+
+    let newLayers = [];
+    if (s.mode === 'process') {
+      const { c, m, y, k } = rgbToCmyk(imageData);
+      const w = computeWhiteUnderbase(k, s.whiteStrength / 100);
+      const densityMap = { W: w, Y: y, M: m, C: c, K: k };
+      newLayers = PROCESS_DEFAULTS.map((d) => {
+        const layer = reuse(d);
+        densityRef.current[layer.id] = densityMap[d.key];
+        return layer;
+      });
+    } else {
+      const centroids = kmeansSpotColors(imageData, s.spotCount, 8);
+      const memberships = assignSpotMembership(imageData, centroids, 40);
+      const k = rgbToCmyk(imageData).k;
+      const w = computeWhiteUnderbase(k, s.whiteStrength / 100);
+      const whiteDef = { key: 'W', label: 'White Underbase', color: '#ffffff', blend: 'normal', angle: 90 };
+      const whiteLayer = reuse(whiteDef);
+      densityRef.current[whiteLayer.id] = w;
+      newLayers = [whiteLayer];
+      centroids.forEach((centroid, i) => {
+        const existing = prevByKey['S' + i];
+        const def = {
+          key: 'S' + i,
+          label: existing ? existing.label : ('Spot ' + (i + 1)),
+          color: existing ? existing.color : rgbArrToHex(centroid),
+          blend: 'normal',
+          angle: SPOT_ANGLES[i % SPOT_ANGLES.length],
+        };
+        const layer = reuse(def);
+        densityRef.current[layer.id] = memberships[i];
+        newLayers.push(layer);
+      });
+    }
+    return newLayers;
+  }
+
+  // rebuild a single layer's rendered (colorized / halftoned) canvas, cached by its render-affecting settings
+  function getLayerCanvas(layer) {
+    const density = densityRef.current[layer.id];
+    if (!density || !imgDims) return null;
+    const sig = [layer.color, layer.opacity, layer.halftone, layer.cellSize, layer.angle].join('|');
+    const cached = layerCanvasCacheRef.current[layer.id];
+    if (cached && cached.sig === sig) return cached.canvas;
+    const canvas = layer.halftone
+      ? renderHalftoneLayer(density, imgDims.w, imgDims.h, layer.color, layer.opacity, layer.cellSize, layer.angle)
+      : renderContinuousLayer(density, imgDims.w, imgDims.h, layer.color, layer.opacity);
+    layerCanvasCacheRef.current[layer.id] = { canvas, sig };
+    return canvas;
+  }
+
+  // live composite redraw \u2014 runs automatically whenever any layer/order/garment/view setting changes
+  useEffect(() => {
+    if (!hasImage || !imgDims || !previewCanvasRef.current) return;
+    const preview = previewCanvasRef.current;
+    preview.width = imgDims.w;
+    preview.height = imgDims.h;
+    const ctx = preview.getContext('2d');
+    ctx.clearRect(0, 0, imgDims.w, imgDims.h);
+    ctx.fillStyle = garment.hex;
+    ctx.fillRect(0, 0, imgDims.w, imgDims.h);
+
+    if (viewMode !== 'composite') {
+      const layer = layersById[viewMode];
+      if (layer) {
+        const lc = getLayerCanvas(layer);
+        if (lc) ctx.drawImage(lc, 0, 0);
+      }
+      return;
+    }
+
+    layerOrder.forEach((id) => {
+      const layer = layersById[id];
+      if (!layer || !layer.enabled) return;
+      const lc = getLayerCanvas(layer);
+      if (!lc) return;
+      ctx.globalCompositeOperation = layer.blend === 'multiply' ? 'multiply' : 'source-over';
+      ctx.drawImage(lc, layer.offsetX, layer.offsetY);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+  }, [layers, layerOrder, garment, viewMode, hasImage, imgDims]);
+
+  const updateLayer = useCallback((id, patch) => {
+    patchSettings((prev) => Object.assign({}, prev, {
+      layers: prev.layers.map((l) => (l.id === id ? Object.assign({}, l, patch) : l)),
+    }));
+  }, [patchSettings]);
+
+  const moveLayer = useCallback((id, dir) => {
+    patchSettings((prev) => {
+      const order = prev.layerOrder;
+      const idx = order.indexOf(id);
+      const swapWith = idx + dir;
+      if (swapWith < 0 || swapWith >= order.length) return prev;
+      const next = order.slice();
+      const tmp = next[idx]; next[idx] = next[swapWith]; next[swapWith] = tmp;
+      return Object.assign({}, prev, { layerOrder: next });
+    });
+  }, [patchSettings]);
+
+  function downloadCanvasAsPng(canvas, filename) {
+    canvas.toBlob((blob) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  }
+
+  const downloadLayer = useCallback((id) => {
+    const layer = layersById[id];
+    if (!layer) return;
+    const lc = getLayerCanvas(layer);
+    if (!lc) return;
+    downloadCanvasAsPng(lc, sanitizeFilename(fileName) + '_' + sanitizeFilename(layer.label) + '.png');
+  }, [layersById, fileName]);
+
+  const refreshPreview = useCallback(() => {
+    layerCanvasCacheRef.current = {};
+    setSettings((prev) => Object.assign({}, prev)); // new reference forces the composite effect to rerun
+  }, []);
+
+  const downloadAllZip = useCallback(async () => {
+    if (!window.JSZip) { setErrorMsg('ZIP library did not load \u2014 check your connection and try again.'); return; }
+    await runProcess([
+      {
+        key: 'zip', label: 'Packing files\u2026', fn: async () => {
+          const zip = new window.JSZip();
+          const folder = zip.folder(sanitizeFilename(packName));
+          for (const id of layerOrder) {
+            const layer = layersById[id];
+            const lc = getLayerCanvas(layer);
+            if (!lc) continue;
+            const blob = await new Promise((res) => lc.toBlob(res, 'image/png'));
+            folder.file(sanitizeFilename(fileName) + '_' + sanitizeFilename(layer.label) + '.png', blob);
+          }
+          if (previewCanvasRef.current) {
+            const blob = await new Promise((res) => previewCanvasRef.current.toBlob(res, 'image/png'));
+            folder.file(sanitizeFilename(fileName) + '_Preview-Composite.png', blob);
+          }
+          folder.file('job-notes.txt', buildReadme());
+          const content = await zip.generateAsync({ type: 'blob' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(content);
+          a.download = sanitizeFilename(packName) + '.zip';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          return true;
+        },
+      },
+    ]);
+  }, [layerOrder, layersById, fileName, packName]);
+
+  function buildReadme() {
+    const lines = [];
+    lines.push('SEPARATE. \u2014 job notes for ' + fileName);
+    lines.push('Mode: ' + (mode === 'process' ? 'Process (CMY + Black + White)' : 'Spot color (' + spotCount + ' colors + White)'));
+    lines.push('Garment reference: ' + garment.name + ' (' + garment.hex + ')');
+    if (imgDims) lines.push('Output size: ' + imgDims.w + ' x ' + imgDims.h + ' px' + (upscaleFactor > 1 ? ' (upscaled ' + upscaleFactor + 'x)' : ''));
+    lines.push('');
+    lines.push('Print order (bottom to top):');
+    layerOrder.forEach((id, i) => {
+      const l = layersById[id];
+      if (!l) return;
+      lines.push((i + 1) + '. ' + l.label + '  color=' + l.color + '  strength=' + l.opacity + '%  offset=(' + l.offsetX + ',' + l.offsetY + ')  ' + (l.halftone ? ('halftone ' + l.cellSize + 'px @ ' + l.angle + '\u00B0') : 'continuous tone') + '  blend=' + l.blend + (l.enabled ? '' : '  [HIDDEN \u2014 not included in composite]'));
+    });
+    return lines.join('\n');
+  }
+
+  const maxOffset = imgDims ? Math.max(40, Math.round(Math.min(imgDims.w, imgDims.h) * 0.08)) : 40;
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div className="wordmark">
+          <span className="reg-mark" aria-hidden="true">\u2295</span>
+          SEPARATE.
+        </div>
+        <div className="tagline">Screen print color separation, in your browser.</div>
+        {hasImage && (
+          <div className="history-controls">
+            <button data-testid="undo-btn" className="icon-btn icon-btn--labeled" disabled={!pastRef.current.length} onClick={undo} title="Undo (Ctrl+Z)">\u21B6 Undo</button>
+            <button data-testid="redo-btn" className="icon-btn icon-btn--labeled" disabled={!futureRef.current.length} onClick={redo} title="Redo (Ctrl+Shift+Z)">\u21B7 Redo</button>
+          </div>
+        )}
+        {hasImage && (
+          <button className="btn btn--ghost" onClick={() => fileInputRef.current.click()}>Replace photo</button>
+        )}
+        <input ref={fileInputRef} type="file" accept="image/*" hidden
+          onChange={(e) => handleFile(e.target.files[0])} />
+      </header>
+
+      {errorMsg && <div className="banner banner--error">{errorMsg}</div>}
+
+      {!hasImage ? (
+        <div className="dropzone" onClick={() => fileInputRef.current.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); }}>
+          <div className="dropzone__mark">\u2295</div>
+          <div className="dropzone__title">Drop a photo, or click to upload</div>
+          <div className="dropzone__sub">Full resolution in, full resolution out \u2014 nothing is downsampled.</div>
+        </div>
+      ) : (
+        <div className="workspace">
+          <aside className="rail rail--left">
+            <section className={'panel' + (isDirty ? ' panel--dirty' : '')}>
+              <h3>Separation mode</h3>
+              <div className="segmented">
+                <button className={mode === 'process' ? 'active' : ''} onClick={() => patchSettings({ mode: 'process' })}>Process (CMY+K+W)</button>
+                <button className={mode === 'spot' ? 'active' : ''} onClick={() => patchSettings({ mode: 'spot' })}>Spot colors</button>
+              </div>
+              {mode === 'spot' && (
+                <label className="field">
+                  <span>Number of spot colors <b>{spotCount}</b></span>
+                  <input type="range" min="2" max="8" value={spotCount} onChange={(e) => patchSettings({ spotCount: Number(e.target.value) })} />
+                </label>
+              )}
+              <label className="field">
+                <span>White underbase strength <b>{whiteStrength}%</b></span>
+                <input data-testid="white-strength" type="range" min="0" max="150" value={whiteStrength} onChange={(e) => patchSettings({ whiteStrength: Number(e.target.value) })} />
+              </label>
+              <button data-testid="mix-btn-1" className={'btn btn--full' + (isDirty ? ' btn--primary' : '')} onClick={runPipeline}>
+                {isDirty ? 'Mix layers with these settings' : 'Mixed \u2014 up to date'}
+              </button>
+              {isDirty && <div className="muted small dirty-note">Settings changed \u2014 click to re-mix and update the preview.</div>}
+            </section>
+
+            <section className="panel">
+              <h3>Garment / fabric</h3>
+              <div className="swatch-grid">
+                {GARMENT_PRESETS.map((g) => (
+                  <button key={g.name} className={'swatch' + (garment.name === g.name ? ' swatch--active' : '')}
+                    style={{ background: g.hex }} title={g.name} onClick={() => patchSettings({ garment: g })} />
+                ))}
+                <input type="color" className="swatch-input swatch--custom" value={garment.hex}
+                  onChange={(e) => patchSettings({ garment: { name: 'Custom', hex: e.target.value } })} title="Custom fabric color" />
+              </div>
+              <div className="muted small">{garment.name} \u2014 {garment.hex}</div>
+            </section>
+
+            <section className={'panel' + (isDirty ? ' panel--dirty' : '')}>
+              <h3>Upscale (before separating)</h3>
+              <div className="segmented">
+                {[1, 2, 3, 4].map((f) => (
+                  <button key={f} className={upscaleFactor === f ? 'active' : ''} onClick={() => patchSettings({ upscaleFactor: f })}>{f}x</button>
+                ))}
+              </div>
+              <label className="field field--inline">
+                <input type="checkbox" checked={sharpen} onChange={(e) => patchSettings({ sharpen: e.target.checked })} />
+                <span>Sharpen after upscale</span>
+              </label>
+              <div className="muted small">High-quality resample, not AI-generated detail \u2014 best results start under ~2x.</div>
+              <button className={'btn btn--full' + (isDirty ? ' btn--primary' : '')} onClick={runPipeline}>
+                {isDirty ? 'Mix layers with these settings' : 'Mixed \u2014 up to date'}
+              </button>
+            </section>
+          </aside>
+
+          <main className="stage">
+            <div className="stage__toolbar">
+              <div className="segmented">
+                <button className={viewMode === 'composite' ? 'active' : ''} onClick={() => setViewMode('composite')}>Composite preview</button>
+              </div>
+              <button className="btn btn--ghost btn--small" onClick={refreshPreview} title="Force-redraw the preview from current layer settings">
+                \u21BB Refresh preview
+              </button>
+              {imgDims && <div className="muted small mono">{imgDims.w} \u00D7 {imgDims.h}px</div>}
+            </div>
+            <div className="stage__canvas-wrap">
+              <canvas ref={previewCanvasRef} className="stage__canvas" />
+            </div>
+            <div className="filmstrip">
+              {layerOrder.map((id) => {
+                const l = layersById[id];
+                if (!l) return null;
+                return (
+                  <button key={id} className={'film-thumb' + (viewMode === id ? ' film-thumb--active' : '')}
+                    onClick={() => setViewMode(id)} title={l.label}>
+                    <span className="film-thumb__dot" style={{ background: l.color }} />
+                    {l.label}
+                  </button>
+                );
+              })}
+            </div>
+          </main>
+
+          <aside className="rail rail--right">
+            <section className="panel panel--flush">
+              <h3>Layer stack <span className="muted small">(top prints last)</span></h3>
+              <div className="layer-list">
+                {layerOrder.slice().reverse().map((id) => {
+                  const layer = layersById[id];
+                  if (!layer) return null;
+                  const idx = layerOrder.indexOf(id);
+                  return (
+                    <LayerRow key={id} layer={layer} maxOffset={maxOffset}
+                      onChange={updateLayer} onMove={moveLayer} onDownload={downloadLayer}
+                      isFirst={idx === 0} isLast={idx === layerOrder.length - 1}
+                      isActive={activeLayerId === id}
+                      onSelect={(sid) => setActiveLayerId(activeLayerId === sid ? null : sid)} />
+                  );
+                })}
+              </div>
+            </section>
+            <section className="panel">
+              <h3>Export</h3>
+              <label className="field">
+                <span>Pack name</span>
+                <input className="text-input" value={packName} onChange={(e) => patchSettings({ packName: e.target.value })} />
+              </label>
+              <div className="muted small">Files save as <span className="mono">{sanitizeFilename(fileName) || 'photo'}_LayerName.png</span> \u2014 lossless PNG, full resolution.</div>
+              <button className="btn btn--primary btn--full" onClick={downloadAllZip}>Download all as ZIP</button>
+            </section>
+          </aside>
+        </div>
+      )}
+
+      {procState.active && (
+        <div className="overlay">
+          <div className="overlay__card">
+            <div className="reg-mark reg-mark--spin" aria-hidden="true">\u2295</div>
+            <div>{procState.message}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function rgbArrToHex(arr) {
+  return '#' + arr.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+</script>
+</body>
+</html>
